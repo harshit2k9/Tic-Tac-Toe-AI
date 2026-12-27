@@ -1,53 +1,21 @@
-let currentPlayer = 'X';
-let gameBoard = Array(9).fill('');
-
-const winningCombinations = [
-  [0, 1, 2], [3, 4, 5], [6, 7, 8],
-  [0, 3, 6], [1, 4, 7], [2, 5, 8],
-  [0, 4, 8], [2, 4, 6]
-];
-
-function getWinner() {
-  for (const [a, b, c] of winningCombinations) {
-    if (gameBoard[a] && gameBoard[a] === gameBoard[b] && gameBoard[a] === gameBoard[c]) {
-      return gameBoard[a];
-    }
-  }
-  return null;
-}
-
-function displayResult(message) {
-  document.querySelector('.result-message').textContent = message;
-  document.querySelector('.result-screen').style.display = 'flex';
-  document.getElementById('status').textContent = message;
-}
-
-function makeMove(cell) {
-  const cells = Array.from(document.querySelectorAll('.cell'));
-  const index = cells.indexOf(cell);
-  if (index < 0 || gameBoard[index] !== '' || getWinner() || !gameBoard.includes('')) return;
-
-  gameBoard[index] = currentPlayer;
-  cell.textContent = currentPlayer;
-
-  const winner = getWinner();
-  if (winner) {
-    displayResult(`Player ${winner} wins!`);
-    return;
-  }
-  if (!gameBoard.includes('')) {
-    displayResult("It's a draw!");
-    return;
-  }
-
-  currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
-  document.getElementById('status').textContent = `Player ${currentPlayer}'s turn`;
-}
-
-function resetGame() {
-  currentPlayer = 'X';
-  gameBoard = Array(9).fill('');
-  document.querySelectorAll('.cell').forEach((cell) => { cell.textContent = ''; });
-  document.getElementById('status').textContent = "Player 1's turn (X)";
-  document.querySelector('.result-screen').style.display = 'none';
-}
+(()=>{"use strict";
+const $=s=>document.querySelector(s),cells=[...document.querySelectorAll(".cell")],wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],empty=()=>Array(9).fill("");
+let saved={};try{saved=JSON.parse(localStorage.getItem("tictactoe-scores-v2"))||{}}catch{}
+const s={board:empty(),current:"X",mode:"ai",difficulty:"medium",over:false,history:[],round:1,scores:{X:Number(saved.X)||0,O:Number(saved.O)||0,draw:Number(saved.draw)||0},sound:false,audio:null};let toastTimer;
+const result=b=>{for(const line of wins)if(b[line[0]]&&b[line[0]]===b[line[1]]&&b[line[1]]===b[line[2]])return{winner:b[line[0]],line};return b.every(Boolean)?{winner:"draw",line:[]}:null};
+const beep=(f=440,d=.07)=>{if(!s.sound)return;try{s.audio||=new(window.AudioContext||window.webkitAudioContext)();const o=s.audio.createOscillator(),g=s.audio.createGain();o.frequency.value=f;g.gain.setValueAtTime(.04,s.audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,s.audio.currentTime+d);o.connect(g);g.connect(s.audio.destination);o.start();o.stop(s.audio.currentTime+d)}catch{}};
+const save=()=>{try{localStorage.setItem("tictactoe-scores-v2",JSON.stringify(s.scores))}catch{}};
+const toast=m=>{const e=$("#toast");e.textContent=m;e.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove("show"),1800)};
+const message=m=>{$("#game-message").lastElementChild.textContent=m};
+const scores=()=>{$("#score-x").textContent=s.scores.X;$("#score-o").textContent=s.scores.O;$("#score-draw").textContent=s.scores.draw;save()};
+const render=()=>{cells.forEach((c,i)=>{const v=s.board[i];c.querySelector(".cell-value").textContent=v==="X"?"×":v==="O"?"○":"";c.classList.toggle("x",v==="X");c.classList.toggle("o",v==="O");c.classList.toggle("last-move",s.history.length>0&&s.history[s.history.length-1].index===i);c.classList.remove("winning");c.disabled=s.over||Boolean(v)||(s.mode==="ai"&&s.current==="O");c.setAttribute("aria-label","Row "+(Math.floor(i/3)+1)+", column "+(i%3+1)+", "+(v||"empty"))});const r=result(s.board);if(r?.line.length)r.line.forEach(i=>cells[i].classList.add("winning"));const human=s.mode==="human"||s.current==="X";$("#turn-symbol").textContent=s.over?(r?.winner==="draw"?"＝":r?.winner==="X"?"×":"○"):(s.current==="X"?"×":"○");$("#turn-symbol").style.color=s.current==="X"?"var(--cyan)":"var(--purple)";$("#turn-caption").textContent=s.over?"ROUND COMPLETE":human?"YOUR TURN":"THINKING...";$("#turn-name").textContent=s.over?(r?.winner==="draw"?"It's a draw":"Player "+r?.winner+" wins"):(s.mode==="ai"&&s.current==="O"?"Computer":"Player "+s.current);$("#round-label").textContent="ROUND "+String(s.round).padStart(2,"0");$("#undo-button").disabled=s.history.length===0};
+const finish=r=>{if(!r)return;s.over=true;if(r.winner==="draw"){s.scores.draw++;message("A close one. It's a draw!");beep(330,.16)}else{s.scores[r.winner]++;message(s.mode==="ai"?(r.winner==="X"?"You outplayed the computer!":"The computer takes this round."):"Player "+r.winner+" takes the win!");beep(r.winner==="X"?660:520,.16)}scores();render()};
+const place=(i,p)=>{if(s.over||s.board[i])return false;s.history.push({board:[...s.board],current:s.current,index:i});s.board[i]=p;beep(p==="X"?540:390);const r=result(s.board);if(r){finish(r);return true}s.current=p==="X"?"O":"X";render();return true};
+const minimax=(b,depth,maximizing)=>{const r=result(b);if(r)return r.winner==="O"?10-depth:r.winner==="X"?depth-10:0;if(maximizing){let best=-Infinity;for(let i=0;i<9;i++)if(!b[i]){b[i]="O";best=Math.max(best,minimax(b,depth+1,false));b[i]=""}return best}let best=Infinity;for(let i=0;i<9;i++)if(!b[i]){b[i]="X";best=Math.min(best,minimax(b,depth+1,true));b[i]=""}return best};
+const aiMove=()=>{const free=s.board.map((v,i)=>v?null:i).filter(i=>i!==null);if(!free.length||s.over)return;let move;if(s.difficulty==="easy")move=free[Math.floor(Math.random()*free.length)];else if(s.difficulty==="medium"){const tactical=p=>{for(const i of free){s.board[i]=p;const won=result(s.board)?.winner===p;s.board[i]="";if(won)return i}return null};move=tactical("O");if(move===null)move=tactical("X");if(move===null&&s.board[4]==="")move=4;if(move===null){const corners=[0,2,6,8].filter(i=>s.board[i]==="");if(corners.length)move=corners[Math.floor(Math.random()*corners.length)]}if(move===null)move=free[Math.floor(Math.random()*free.length)]}else{let best=-Infinity;for(const i of free){s.board[i]="O";const score=minimax(s.board,0,false);s.board[i]="";if(score>best){best=score;move=i}}}place(move,"O")};
+const humanMove=i=>{if(s.over||s.board[i]||(s.mode==="ai"&&s.current!=="X"))return;place(i,s.current);if(!s.over&&s.mode==="ai"&&s.current==="O"){message("The computer is thinking...");render();setTimeout(()=>{if(!s.over&&s.current==="O")aiMove()},s.difficulty==="easy"?260:380)}};
+const newGame=(inc=true)=>{s.board=empty();s.current="X";s.over=false;s.history=[];if(inc)s.round++;message("Make your move. The board is yours.");render()};
+const undo=()=>{if(!s.history.length)return;const n=s.mode==="ai"&&s.history.length>=2?2:1;for(let i=0;i<n;i++){const prev=s.history.pop();s.board=prev.board;s.current=prev.current}s.over=false;message("Move taken back. Your turn.");render();toast("Last move undone")};
+const setMode=mode=>{s.mode=mode;document.querySelectorAll(".mode-button").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));$("#difficulty-wrap").hidden=mode!=="ai";$("#opponent-label").textContent=mode==="ai"?"AI is O":"Player O";$("#opponent-caption").textContent=mode==="ai"?"The computer responds":"Your friend plays next";$("#score-o-label").textContent=mode==="ai"?"AI WINS":"PLAYER O";newGame()};
+cells.forEach(c=>c.addEventListener("click",()=>humanMove(Number(c.dataset.index))));document.querySelectorAll(".mode-button").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.mode)));$("#difficulty").addEventListener("change",e=>{s.difficulty=e.target.value;newGame()});$("#restart-button").addEventListener("click",()=>{newGame();toast("Fresh round. Good luck!")});$("#undo-button").addEventListener("click",undo);$("#reset-scores").addEventListener("click",()=>{s.scores={X:0,O:0,draw:0};scores();toast("Scoreboard reset")});$("#sound-toggle").addEventListener("click",()=>{s.sound=!s.sound;$("#sound-toggle").textContent=s.sound?"♫":"♩";$("#sound-toggle").setAttribute("aria-label",s.sound?"Mute sound":"Enable sound");if(s.sound)beep(600)});$("#year").textContent=new Date().getFullYear();scores();render();
+})();

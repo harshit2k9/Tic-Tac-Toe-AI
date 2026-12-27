@@ -1,46 +1,38 @@
-# Tic-Tac-Toe
+# Tic Tac Toe
 
-A lightweight, browser-based two-player Tic-Tac-Toe game built with **HTML, CSS and vanilla JavaScript**. The project demonstrates turn-based state management, win-condition evaluation and a simple restartable game loop.
+A polished, responsive browser game combining classic local multiplayer with a Minimax-powered computer opponent.
+
+**Play:** https://harshit2k9.github.io/tictactoe/
 
 ## Features
-
-- Alternating X and O turns.
-- Win detection across rows, columns and diagonals.
-- Draw detection when all cells are occupied.
-- Prevents moves on occupied cells and after a game has ended.
-- Restart flow for a fresh round.
+- Play against the computer or locally with a friend.
+- Three AI levels: Easy (random), Medium (tactical), and Impossible (full Minimax search).
+- Optimal Minimax play with depth-aware scoring.
+- Undo, new round, and persistent scoreboard.
+- Responsive interface, accessible controls, reduced-motion support, and optional Web Audio tones.
+- No build step or runtime dependencies.
 
 ## Run locally
-
-No package installation or build step is required.
-
 ```bash
 git clone https://github.com/harshit2k9/tictactoe.git
 cd tictactoe
 python -m http.server 8000
 ```
+Open http://localhost:8000.
 
-Open `http://localhost:8000` in a modern browser. You can also open `index.html` directly.
+## Structure
+| File | Purpose |
+| --- | --- |
+| index.html | Application structure and interface |
+| style.css | Responsive design system and animations |
+| script.js | Game logic, scoring, and Minimax AI |
+| .github/workflows/pages.yml | GitHub Pages deployment |
 
-## Project structure
+## AI
+The computer plays O and the human starts as X. Impossible difficulty evaluates all legal continuations with Minimax. Terminal states include a depth preference so the AI takes wins quickly and delays losses. Medium prioritizes immediate wins, blocks, and center/corner control.
 
-- `index.html` — page structure and game board.
-- `style.css` — layout and visual styling.
-- `script.js` — turn state, board updates, winner detection and reset behavior.
-
-## Validation checklist
-
-When modifying game logic, verify:
-- X and O wins on each row, column and diagonal.
-- A full-board draw.
-- Clicks on occupied cells.
-- Attempts to play after a terminal state.
-- Restart after both a win and a draw.
-
-## Scope and limitations
-
-This is a client-side learning project. It does not include online multiplayer, an AI opponent, persistent scores, a backend or an automated test suite. Game state is held in browser memory and resets on reload.
+## Deployment
+The GitHub Actions workflow deploys the repository root on pushes to main. Set GitHub Pages' source to **GitHub Actions** in repository settings if it is not already enabled.
 
 ## License
-
-No license is currently declared.
+No license is currently declared. Add a license before accepting external reuse or contributions.
